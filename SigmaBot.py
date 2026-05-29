@@ -39,7 +39,7 @@ class InvalidEnv(Exception):
 try:
     announcements_channel_id = int(getenv("announcements_channel_id"))
     weeb_channel_id = int(getenv("weeb_channel_id"))
-    tv_channel_id = int(getenv("weeb_channel_id"))
+    tv_channel_id = int(getenv("tv_channel_id"))
     glazer_vc = int(getenv("weeb_channel_id"))
 except:
     raise InvalidEnv(".env file is not initialized. Please enter your token and channel IDs. Feeds and non command function WILL fail.")
