@@ -425,36 +425,42 @@ async def on_voice_state_update(member: nextcord.Member, before: nextcord.VoiceS
             if member_is_listening:
                 if await should_stop_leave_sound(before.channel, member.id):
                     return
-                    
+                
+                # Connect if not already in channel
                 if not before.channel.guild.voice_client:
                     await before.channel.connect(cls=MyPlayer)
                 
-                player: MyPlayer = before.channel.guild.voice_client
-                if not player or not player.current:
+                player: MyPlayer = before.channel.guild.voice_client  # Now assigned after await
+
+                # Guard: if still no player somehow, bail out
+                if not player:
+                    logger.error("Failed to get player after connect.")
+                    return
+
+                if not player.current:
                     try:
                         tracks = await player.fetch_tracks(leave_users_links[member.id]["url"])
                     except Exception as e:
                         logger.error(f"Error fetching tracks: {e}")
-                        tracks = None
-                    if tracks:
-                        if not player:
-                            await before.channel.connect(cls=MyPlayer)
-                            player = before.channel.guild.voice_client
-                        
-                        if await should_stop_leave_sound(before.channel, member.id):
-                            return
-                            
-                        await player.play(
-                            tracks[0],
-                            start_time=leave_users_links[member.id]["start"],
-                            end_time=leave_users_links[member.id]["end"] if leave_users_links[member.id]["end"] != 0 else None
-                        )
-                    
-                        # Schedule a delayed check
-                        asyncio.create_task(delayed_presence_check(player, before.channel, member.id))
-                    else:
+                        await player.disconnect()  # Clean up on fetch failure
+                        return  # <-- was missing, bot stayed connected on error
+
+                    if not tracks:
                         logger.warning(f"Failed to fetch tracks for {leave_users_links[member.id]['url']}")
-                        await player.disconnect()    
+                        await player.disconnect()
+                        return
+
+                    if await should_stop_leave_sound(before.channel, member.id):
+                        await player.disconnect()  # User already back, clean up
+                        return
+
+                    await player.play(
+                        tracks[0],
+                        start_time=leave_users_links[member.id]["start"],
+                        end_time=leave_users_links[member.id]["end"] if leave_users_links[member.id]["end"] != 0 else None
+                    )
+
+                    asyncio.create_task(delayed_presence_check(player, before.channel, member.id))
 @bot.event
 async def on_application_command_error(inter: Interaction[Bot], error: Exception):
     if isinstance(error, nextcord.errors.ApplicationCheckFailure):
