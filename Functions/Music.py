@@ -21,7 +21,7 @@ class MyPlayer(Player):
         self.volume: int = 100
 
     async def set_volume(self, volume: float):
-        self.volume = max(0, min(200, volume))
+        self.volume = max(0, min(200, int(volume)))
         await super().set_volume(self.volume)
         logger.info(f"volume set to: {self.volume}")
 
