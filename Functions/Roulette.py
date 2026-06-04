@@ -43,7 +43,7 @@ class StringInputModal(ui.Modal):
     async def callback(self, interaction: Interaction):
         # Validate inputs
         wheel_name = self.name_input.value.strip().lower()
-        options_input = self.options_input.value.strip()
+        options_input = self.options_input.value.strip().lower()
 
         # Check for valid inputs
         if not wheel_name:
@@ -155,46 +155,37 @@ class StringInputView(ui.View):
 
     async def handle_roulette(self, interaction: Interaction, selected_type):
         try:
-            # Defer the response immediately
             await interaction.response.defer()
-
             entry = self.data.get(selected_type, {})
             options_raw = entry.get("options", "")
             episodes = entry.get("episodes", [])
-
             options = options_raw.split(", ")
             options_with_episodes = [
-                f"{option.split('|')[0]} (episode {episodes[index]})|{option.split('|')[1]}"
+                f"{option.split('|')[0]} (episode {episodes[index]})|{get_weight(option)}"
                 for index, option in enumerate(options)
             ]
-
-            # call roulette function
             roulette_message = await roulette(interaction, choices=", ".join(options_with_episodes))
-
             if roulette_message and roulette_message.embeds:
                 result = roulette_message.embeds[0].title.split(' (')[0]
                 chosen_index = [s.split('|')[0] for s in options].index(result.lower())
-
                 if chosen_index is not None:
                     episodes[chosen_index] += 1
                     self.data[selected_type]["episodes"] = episodes
                     self.data[selected_type]['options'] = ", ".join([
-                        f"{option.split('|')[0]}|1" if index == chosen_index else 
-                        f"{option.split('|')[0]}|{int(option.split('|')[1]) + 1}" if int(option.split('|')[1]) > 0 else 
+                        f"{option.split('|')[0]}|1" if index == chosen_index else
+                        f"{option.split('|')[0]}|{int(get_weight(option)) + 1}" if int(get_weight(option)) > 0 else
                         f"{option.split('|')[0]}|0"
                         for index, option in enumerate(options)
                     ])
                     json_write(self.data, self.file_path)
-                    
                     await interaction.followup.send(
-                        f"The updated options are: {self.data[selected_type]['options']}", 
+                        f"The updated options are: {self.data[selected_type]['options']}",
                         ephemeral=True
                     )
                 else:
                     await interaction.followup.send("Couldn't match the result with an option.", ephemeral=True)
             else:
                 await interaction.followup.send("Couldn't determine the roulette result.", ephemeral=True)
-
         except Exception as e:
             logger.exception("An error occurred while running the roulette.")
             await interaction.followup.send(f"An error occurred while running the roulette: {str(e)}", ephemeral=True)
@@ -215,8 +206,16 @@ async def roulette(interaction: Interaction, choices: str):
         opt = list(map(to_format, filter(None, opt)))
         opt = multiple_list(opt)
         if len(opt) > 1:
-            response = requests.get(f"https://www.randomnumberapi.com/api/v1.0/random?min=0&max={len(opt)}&count=1")
-            Rnum = json.loads(response.content)[0]
+            try:
+                response = requests.get(
+                    f"https://www.randomnumberapi.com/api/v1.0/random?min=0&max={len(opt)}&count=1",
+                    timeout=5
+                )
+                response.raise_for_status()
+                Rnum = response.json()[0]
+            except Exception as e:
+                logger.warning(f"Random API failed ({e}), falling back to random.randint")
+                Rnum = random.randint(0, len(opt) - 1)
             choosen = (Rnum + random.randint(0, len(opt) - 1))%len(opt)
             congratz:str = opt[choosen]#random.randint(0, len(opt) - 1)
             percent = (opt.count(congratz) / len(opt)) * 100
@@ -242,6 +241,10 @@ async def roulette(interaction: Interaction, choices: str):
     await interaction.send("I kinda didn't find any commas in your choices.")
 
 #region functions
+
+def get_weight(option: str) -> str:
+    parts = option.split('|')
+    return parts[1] if len(parts) > 1 else '1'
 
 def count_unique_strings(input_list):
     """
