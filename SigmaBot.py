@@ -436,7 +436,16 @@ async def on_voice_state_update(member: nextcord.Member, before: nextcord.VoiceS
                 if not player:
                     logger.error("Failed to get player after connect.")
                     return
-
+                
+                for _ in range(20):
+                    if player.connected:
+                        break
+                    await asyncio.sleep(0.1)
+                else:
+                    logger.error("Player never became connected, aborting.")
+                    await player.disconnect()
+                    return
+                
                 if not player.current:
                     try:
                         tracks = await player.fetch_tracks(leave_users_links[member.id]["url"])
