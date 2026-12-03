@@ -13,17 +13,10 @@ class NyaaSearchView(ui.View):
         self.sort = sort
         self.message = None
 
-    @ui.button(label="Search Nyaa", style=ButtonStyle.primary,emoji="📥")
+    @ui.button(label="Search Nyaa", style=ButtonStyle.primary, emoji="📥")
     async def search_nyaa(self, button: ui.Button, interaction: Interaction):
-        # Disable the button to prevent multiple clicks
-        button.disabled = True
-        await interaction.response.edit_message(view=self)
-
-        # Run the Nyaa search command
+        await interaction.response.edit_message(view=None)  # removes the button right away
         await nyaa(interaction, self.query, resolution=self.resolution, sort=self.sort)
-        
-        # Remove the view after use
-        await interaction.edit_original_message(view=None)
 
     async def on_timeout(self):
         # Remove the view if no interaction occurs within the timeout
@@ -46,7 +39,8 @@ async def nyaa(inter: Interaction, query: str,resolution: str = SlashOption(
         default="seeders"  # Default value if no option is selected
     ) ):
     """Searches for torrents on Nyaa.si and displays the results in an embed."""
-    await inter.response.defer()  # Defer response to allow for processing
+    if not inter.response.is_done():
+        await inter.response.defer()  # Defer response to allow for processing
     
     nyaa = Nyaa.AnimeTorrentSite
     sort = "id" if sort == "date" else sort

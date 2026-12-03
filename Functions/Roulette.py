@@ -127,7 +127,8 @@ class StringInputView(ui.View):
             
         self.type_input = ui.Select(
             placeholder="Select an option",
-            options=self.options
+            options=self.options,
+			custom_id="roulette_type_select"
         )
         self.type_input.callback = self.on_type_input_change
         self.add_item(self.type_input)

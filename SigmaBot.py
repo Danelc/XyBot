@@ -99,7 +99,7 @@ def is_shadow():
 
 #region music
 
-@bot.slash_command(name="join", description="Join your current voice channel or channel of choice.",dm_permission=False)
+@bot.slash_command(name="join", description="Join your current voice channel or channel of choice.")
 @is_shadow()
 async def join(
     inter: Interaction[Bot], 
@@ -112,24 +112,24 @@ async def join(
     ):
     await Music.join(inter,channel)
 
-@bot.slash_command(name="leave", description="Finish up an leave the channel.",dm_permission=False)
+@bot.slash_command(name="leave", description="Finish up an leave the channel.")
 @is_shadow()
 async def leave(inter: Interaction[Bot]):
     """Leave the voice channel and finish any tracks."""
     await Music.leave(inter,bot)
 
-@bot.slash_command(name="skip", description="Skip the current track for a better one...",dm_permission=False)
+@bot.slash_command(name="skip", description="Skip the current track for a better one...")
 @is_shadow()
 async def skip(inter: Interaction[Bot]):
     """Skip the current song."""
     await Music.skip(inter)
     
-@bot.slash_command(name="queue", description="Show the current track queue.",dm_permission=False)
+@bot.slash_command(name="queue", description="Show the current track queue.")
 async def queue(inter: Interaction[Bot]):
     """Get a list of the current queue"""
     await Music.queue(inter)
 
-@bot.slash_command(name="direct_play", description="play the first track that comes up, with the options to add a start and end time.",dm_permission=False)
+@bot.slash_command(name="direct_play", description="play the first track that comes up, with the options to add a start and end time.")
 async def direct_play(
     inter: Interaction[Bot], 
     query: str, 
@@ -151,12 +151,12 @@ async def direct_play(
     """
     await Music.direct_play(inter,query,bot,start,end)
     
-@bot.slash_command(name="play", description="Search for a song or playlist and play it", dm_permission=False)
+@bot.slash_command(name="play", description="Search for a song or playlist and play it")
 @is_shadow()
 async def play(interaction: Interaction[Bot], *, query: str):
     await Music.play(interaction,query=query,bot=bot)
 
-@bot.slash_command(name="now_playing", description="Show controls and status for the current track.",dm_permission=False)
+@bot.slash_command(name="now_playing", description="Show controls and status for the current track.")
 @is_shadow()
 async def now_playing(inter: Interaction[Bot]):
     """Display information about the currently playing track."""
@@ -171,7 +171,7 @@ async def glazer(interaction: nextcord.Interaction, year: str = None):
         await interaction.response.send_message("Access denied, fucko.", ephemeral=True)
         return
     if not glazer_vc:
-        interaction.send("glazer channel ID is not set please check .env", ephemeral=True)
+        await interaction.send("glazer channel ID is not set please check .env", ephemeral=True)
         logging.warning("glazer command used with no vc ID set!")
         return
     if year is not None:
@@ -198,7 +198,7 @@ async def glazer(interaction: nextcord.Interaction, year: str = None):
     
 #region feed
 
-@bot.slash_command(name="feed", description="Manage the anime release feed.", dm_permission=False)
+@bot.slash_command(name="feed", description="Manage the anime release feed.")
 async def feed(inter: Interaction[Bot], action: typing.Literal['Show', 'Add', 'Remove', 'Un/Subscribe', 'Update'] = "Show"):
     """Manage the anime release feed."""
     await Feeds.feed(inter,action,bot.get_channel(weeb_channel_id))
@@ -228,7 +228,7 @@ async def birthdays(inter: Interaction[Bot]):
 #endregion
 
 #region Nyaa
-@bot.slash_command(name="nyaa", description="Search for torrents on Nyaa.si", dm_permission=False)
+@bot.slash_command(name="nyaa", description="Search for torrents on Nyaa.si")
 async def nyaa(
     inter: Interaction, 
     query: str = nextcord.SlashOption(
@@ -257,7 +257,7 @@ async def nyaa(
 
 #region roulette
 
-@bot.slash_command(name="roulette", description="Roulette: Randomly pick from a list, use |number to duplicate options.",dm_permission=False)
+@bot.slash_command(name="roulette", description="Roulette: Randomly pick from a list, use |number to duplicate options.")
 @is_shadow()
 async def roulette(interaction: Interaction[Bot], choices: str):
     """random option chooser from str sperated by commas duplicate options with copies after |
@@ -271,12 +271,12 @@ async def roulette(interaction: Interaction[Bot], choices: str):
     """
     await Roulette.roulette(interaction,choices)
     
-@bot.slash_command(name="auto_roulette", description="Run and automatic roulette with the given wheel", dm_permission=False)
+@bot.slash_command(name="auto_roulette", description="Run and automatic roulette with the given wheel")
 @is_shadow()
 async def auto_roulette(interaction: Interaction[Bot],edit:bool=False):
     await interaction.send("Please select a wheel to edit:" if edit else "select a roulette wheel:",view=Roulette.StringInputView(edit),ephemeral=False)
 
-@bot.slash_command(name="schedule", description="check and edit your schedule", dm_permission=False)
+@bot.slash_command(name="schedule", description="check and edit your schedule")
 @is_shadow()
 async def schedule(interaction: Interaction[Bot], user:nextcord.Member = SlashOption(
         name="user",

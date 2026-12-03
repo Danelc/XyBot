@@ -1,7 +1,7 @@
 import nextcord
 from nextcord import Interaction,ui,ButtonStyle,SlashOption,Member,Activity,ActivityType,embeds,TextInputStyle
 from nextcord.abc import Connectable
-import random
+import random, asyncio
 from mafic import Player,Playlist, Track
 
 from Functions.LogsJson import json_read,json_write,logger
@@ -417,6 +417,9 @@ async def direct_play(
         response += f"Added to queue: [{track.title}]({track.uri}) (Length: {length_format(track.length)})"
         logger.info(f"Directly added to queue: {track.uri}")
     else:
+        if not await wait_until_connected(player):
+            await inter.followup.send("Failed to connect to voice channel, please try again.", ephemeral=True)
+            return
         await player.play(track,start_time=start_ms,end_time=end_ms,volume=player.volume)
         await inter.guild.change_voice_state(channel=inter.user.voice.channel,self_mute=False, self_deaf=True)
         response += f"Now playing: [{track.title}]({track.uri}) (Length: {length_format(track.length)})"
@@ -551,6 +554,9 @@ async def play(interaction: Interaction, *, query: str,bot):
         response += f"Added to queue: [{selected_track.title}]({selected_track.uri}) (Length: {length_format(selected_track.length)})"
         logger.info(f"enqued {selected_track.uri}")
     else:
+        if not await wait_until_connected(player):
+            await interaction.followup.send("Failed to connect to voice channel, please try again.", ephemeral=True)
+            return
         await player.play(selected_track)
         response += f"Now playing: [{selected_track.title}]({selected_track.uri}) (Length: {length_format(selected_track.length)})"
         logger.info(f"Now playing: {selected_track.uri}")
@@ -577,7 +583,12 @@ async def now_playing(inter: Interaction):
 #endregion
 
 #region functions
-
+async def wait_until_connected(player: MyPlayer, retries=20, delay=0.1):
+    for _ in range(retries):
+        if player.connected:
+            return True
+        await asyncio.sleep(delay)
+    return False
 def create_queue_embed(player: MyPlayer) -> nextcord.Embed:
     lis = player.queue
     totalms = sum(qtrack.track.length for qtrack in lis)

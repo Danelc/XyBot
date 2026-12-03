@@ -267,7 +267,7 @@ async def feed_update(channel):
                 logger.info(f"Skipped users for {t['title']}: {skipped_users}")
 
             # Send poll asynchronously
-            if schedule and mentions:
+            if schedule and mentions and len(t["mentions"])>=2:
                 asyncio.create_task(schedule_poll(channel, t["title"], t["mentions"], schedule, skipped_users))
 
         logger.info(f"New anime RSS release: {list_links}")
@@ -293,13 +293,12 @@ async def tv_update(channel):
                 else:
                     pubDate = datetime.min.replace(tzinfo=pytz.utc)
                 if (
-                    str(comp["episode"]) < str(rss_episode.split('v')[0])
+                    str(comp["episode"]) != str(rss_episode.split('v')[0])
                     # and entry_published_date > datetime.now(pytz.utc) - timedelta(days=3)
                     and entry_published_date > pubDate
                 ):
-                    result.append(entry)
                     result.append({
-                        "title": entry.get("title"),
+                        "title": (entry.get("title") or "").replace("House of the Dragon","Residence of the Drake"),
                         "link": entry.get("link"),
                         "mentions": comp.get("mentions", [])  # Include mentions if available
                     })
@@ -316,7 +315,7 @@ async def tv_update(channel):
             if mentions:
                 mentions = "\n"+mentions
             list_links.append(
-                f"**{i + 1}.** [{t['title']}]({t['link']}) {mentions}"
+                f"**{i + 1}.** [{t['title']}]({magnet_short(t['link'])}) {mentions}"
             )
             # Compute schedule intersection for mentioned users
             schedule, skipped_users = intersect_schedules(t["mentions"])
